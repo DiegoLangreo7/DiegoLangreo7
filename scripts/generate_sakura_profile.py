@@ -485,11 +485,13 @@ def draw_blossom_cloud(
 
 
 # ---------------------------------------------------------------------------
-# Scene Builder (Single Static Base Grid — Zero Giant Animated Layers!)
+# Scene Builder (Static Base Grid + Compact Localized Canopy Breeze Layers)
 # ---------------------------------------------------------------------------
-def build_base_scene(theme: dict, mode: str) -> AsciiGrid:
+def build_base_scene(theme: dict, mode: str) -> tuple[AsciiGrid, AsciiGrid, AsciiGrid]:
     rng = random.Random(777)
     base = AsciiGrid(COLS, ROWS)
+    sway_a = AsciiGrid(COLS, 16)  # Compact canopy-only grid (rows 0..15 -> tiny GPU box!)
+    sway_b = AsciiGrid(COLS, 16)  # Compact canopy-only grid (rows 0..15 -> tiny GPU box!)
 
     sakura = theme["sakura_palette"]
     bark = theme["bark_palette"]
@@ -497,51 +499,7 @@ def build_base_scene(theme: dict, mode: str) -> AsciiGrid:
     stone = theme["stone_palette"]
     water = theme["water_palette"]
 
-    # 1. Celestial Body (Top-Right Sky)
-    if mode == "dark":
-        moon_art = [
-            "    .:::::.    ",
-            "  .:::===:::.  ",
-            " .::==###==::. ",
-            " ::==#####==:: ",
-            " ::==#####==:: ",
-            " .::==###==::. ",
-            "  ':::===:::'  ",
-            "    ':::::'    ",
-        ]
-        m_col, m_row = 93, 2
-        for r_i, line in enumerate(moon_art):
-            for c_i, ch in enumerate(line):
-                if ch == " ":
-                    continue
-                if ch == "#":
-                    clr = theme["moon_colors"][0]
-                elif ch == "=":
-                    clr = theme["moon_colors"][1]
-                elif ch == ":":
-                    clr = theme["moon_colors"][2]
-                else:
-                    clr = theme["moon_colors"][3]
-                base.put(m_col + c_i, m_row + r_i, ch, clr, prio=5)
-    else:
-        sun_art = [
-            "     \\  |  /     ",
-            "   .-':::::'-.   ",
-            " -' :::===::: '- ",
-            "    ::=###=::    ",
-            " -' :::===::: '- ",
-            "   '-.:::::.-'   ",
-            "     /  |  \\     ",
-        ]
-        s_col, s_row = 91, 2
-        for r_i, line in enumerate(sun_art):
-            for c_i, ch in enumerate(line):
-                if ch == " ":
-                    continue
-                clr = theme["moon_colors"][0] if ch in "#=" else theme["moon_colors"][1]
-                base.put(s_col + c_i, s_row + r_i, ch, clr, prio=5)
-
-    # 2. Gnarled Cherry Blossom Tree Trunk & Sweeping Boughs
+    # 1. Gnarled Cherry Blossom Tree Trunk & Sweeping Boughs
     draw_branch(base, (18, 74), (21, 56), (13, 38), (19, 17), 5.8, 3.0, bark, rng, steps=150, prio=12)
     draw_branch(base, (16, 68), (11, 72), (6, 74), (1, 75), 3.1, 1.0, bark, rng, steps=50, prio=13)
     draw_branch(base, (21, 67), (25, 71), (28, 73), (33, 75), 2.8, 0.9, bark, rng, steps=50, prio=13)
@@ -556,7 +514,7 @@ def build_base_scene(theme: dict, mode: str) -> AsciiGrid:
     draw_branch(base, (15, 48), (8, 51), (4, 57), (3, 64), 1.6, 0.5, bark, rng, steps=65, prio=12)
     draw_branch(base, (20, 56), (26, 54), (30, 56), (33, 59), 1.1, 0.45, bark, rng, steps=45, prio=12)
 
-    # 3. Lush Multi-Tone Sakura Blossom Canopy
+    # 2. Lush Multi-Tone Sakura Blossom Canopy (static base)
     canopy_clusters = [
         (8, 7, 13.0, 5.5, 0.90),
         (20, 6, 15.0, 6.2, 0.92),
@@ -578,35 +536,13 @@ def build_base_scene(theme: dict, mode: str) -> AsciiGrid:
     for cx, cy, rx, ry, dens in canopy_clusters:
         draw_blossom_cloud(base, cx, cy, rx, ry, sakura, rng, density=dens, prio=20)
 
-    # 4. Traditional Japanese Stone Lantern (Toro) with XI carved in stone
-    lantern_lines = [
-        "    /^\\    ",
-        "  _/===\\_  ",
-        " /=======\\ ",
-        "  | .*. |  ",
-        "  |=====|  ",
-        "   ||XI|   ",
-        "   || ||   ",
-        "  _|===|_  ",
-        " /=======\\ ",
-    ]
-    l_col, l_row = 36, 63
-    for r_i, line in enumerate(lantern_lines):
-        for c_i, ch in enumerate(line):
-            if ch == " ":
-                continue
-            if r_i == 3 and ch in ".*":
-                continue
-            elif r_i == 5 and ch in "XI":
-                base.put(l_col + c_i, l_row + r_i, ch, theme["accent_pink"], prio=30)
-            elif ch in "/\\_":
-                base.put(l_col + c_i, l_row + r_i, ch, stone[2], prio=25)
-            elif ch == "=":
-                base.put(l_col + c_i, l_row + r_i, ch, stone[1], prio=25)
-            else:
-                base.put(l_col + c_i, l_row + r_i, ch, stone[0], prio=25)
+    # Compact localized swaying foliage tufts (strictly top canopy rows 2..13 for lightweight mobile perf!)
+    for cx, cy, rx, ry, dens in [(15, 10, 6.5, 2.4, 0.58), (44, 7, 6.5, 2.2, 0.55), (72, 7, 5.5, 2.0, 0.52)]:
+        draw_blossom_cloud(sway_a, cx, cy, rx, ry, sakura, rng, density=dens, prio=25)
+    for cx, cy, rx, ry, dens in [(29, 8, 6.0, 2.2, 0.55), (59, 6, 6.5, 2.1, 0.54)]:
+        draw_blossom_cloud(sway_b, cx, cy, rx, ry, sakura, rng, density=dens, prio=25)
 
-    # 5. Mossy Shoreline, River Stones & Lakeside Reeds (smooth color bands)
+    # 3. Mossy Shoreline, River Stones & Lakeside Reeds (smooth color bands)
     for c in range(COLS):
         if c < 38:
             bank_top = 72 + int(round(1.6 * math.sin(c * 0.14)))
@@ -660,7 +596,95 @@ def build_base_scene(theme: dict, mode: str) -> AsciiGrid:
                     clr = row_water_clr
                 base.put(c, r, ch, clr, prio=4)
 
-    return base
+    return base, sway_a, sway_b
+
+
+# ---------------------------------------------------------------------------
+# Self-Centered Celestial Body (Moon/Sun) & Stone Lantern (Exact Glow Alignment!)
+# ---------------------------------------------------------------------------
+def render_celestial_body(theme: dict, mode: str) -> list[str]:
+    """
+    Render Moon (dark) or Sun (light) centered at (805, 86) with text-anchor='middle'
+    so the radial glow circle and ASCII disc are mathematically locked together
+    regardless of OS monospace font width!
+    """
+    cx, cy = 805.0, 86.0
+    mc = theme["moon_colors"]
+    out: list[str] = [f'  <g id="celestial-body" transform="translate({cx:.0f}, {cy:.0f})">']
+    out.append('    <circle cx="0" cy="0" r="105" fill="url(#moon-glow)"/>')
+
+    if mode == "dark":
+        rows = [
+            (".:::::.", mc[3]),
+            (".:::===:::.", mc[2]),
+            (".::==###==::.", mc[1]),
+            ("::==#####==::", mc[0]),
+            ("::==#####==::", mc[0]),
+            (".::==###==::.", mc[1]),
+            ("':::===:::'", mc[2]),
+            ("':::::'", mc[3]),
+        ]
+        y0 = -47.0
+    else:
+        rows = [
+            ("\\  |  /", mc[1]),
+            (".-':::::'-.", mc[1]),
+            ("-' :::===::: '-", mc[0]),
+            ("::=###=::", mc[0]),
+            ("-' :::===::: '-", mc[0]),
+            ("'-.:::::.-'", mc[1]),
+            ("/  |  \\", mc[1]),
+        ]
+        y0 = -40.0
+
+    for i, (txt, clr) in enumerate(rows):
+        out.append(
+            f'    <text x="0" y="{y0 + i * 14.5:.1f}" font-size="13.0" text-anchor="middle" '
+            f'fill="{clr}" xml:space="preserve">{escape(txt)}</text>'
+        )
+    out.append("  </g>")
+    return out
+
+
+def render_stone_lantern(theme: dict) -> list[str]:
+    """
+    Render the Japanese stone lantern (toro) + flickering flame + warm glow circle
+    all centered at x=0 inside ONE group so the light stays dead-center inside the
+    lantern window across iOS, Android, Windows, macOS, and Linux!
+    """
+    stone = theme["stone_palette"]
+    flame = theme["lantern_flame"]
+    lx, ly = 338.0, 984.0
+
+    out: list[str] = [f'  <g id="stone-lantern" transform="translate({lx:.0f}, {ly:.0f})">']
+    # Warm lantern glow centered exactly on row 3 (y = 45 - 4 = 41)
+    out.append(
+        '    <circle cx="0" cy="41" r="32" fill="url(#lantern-glow)" class="flame-flicker"/>'
+    )
+
+    # Lantern body rows (centered at x=0)
+    out.append(f'    <text x="0" y="0" font-size="13.0" text-anchor="middle" fill="{stone[2]}" xml:space="preserve">/^\\</text>')
+    out.append(f'    <text x="0" y="15" font-size="13.0" text-anchor="middle" fill="{stone[2]}" xml:space="preserve">_/===\\_</text>')
+    out.append(f'    <text x="0" y="30" font-size="13.0" text-anchor="middle" fill="{stone[1]}" xml:space="preserve">/=======\\</text>')
+    # Window walls with centered flickering flame
+    out.append(
+        f'    <text x="0" y="45" font-size="13.0" text-anchor="middle" xml:space="preserve">'
+        f'<tspan fill="{stone[0]}">| </tspan>'
+        f'<tspan fill="{flame[2]}" font-weight="700" class="flame-flicker">.*.</tspan>'
+        f'<tspan fill="{stone[0]}"> |</tspan></text>'
+    )
+    out.append(f'    <text x="0" y="60" font-size="13.0" text-anchor="middle" fill="{stone[1]}" xml:space="preserve">|=====|</text>')
+    out.append(
+        f'    <text x="0" y="75" font-size="13.0" text-anchor="middle" xml:space="preserve">'
+        f'<tspan fill="{stone[0]}">||</tspan>'
+        f'<tspan fill="{theme["accent_pink"]}" font-weight="700">XI</tspan>'
+        f'<tspan fill="{stone[0]}">|</tspan></text>'
+    )
+    out.append(f'    <text x="0" y="90" font-size="13.0" text-anchor="middle" fill="{stone[0]}" xml:space="preserve">|| ||</text>')
+    out.append(f'    <text x="0" y="105" font-size="13.0" text-anchor="middle" fill="{stone[2]}" xml:space="preserve">_|===|_</text>')
+    out.append(f'    <text x="0" y="120" font-size="13.0" text-anchor="middle" fill="{stone[1]}" xml:space="preserve">/=======\\</text>')
+    out.append("  </g>")
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -1110,30 +1134,20 @@ def render_ambient_details(theme: dict, mode: str) -> list[str]:
 
     if mode == "dark":
         stars = [
-            (728, 34, "✦", 0.90),
-            (758, 22, "·", 0.65),
-            (862, 32, "+", 0.80),
-            (876, 86, "✦", 0.85),
-            (730, 126, "*", 0.70),
-            (704, 62, "·", 0.55),
-            (844, 150, "·", 0.60),
-            (652, 134, "+", 0.72),
+            (720, 32, "✦", 0.90),
+            (754, 22, "·", 0.65),
+            (866, 34, "+", 0.80),
+            (876, 90, "✦", 0.85),
+            (722, 134, "*", 0.70),
+            (698, 66, "·", 0.55),
+            (852, 152, "·", 0.60),
+            (660, 138, "+", 0.72),
         ]
         for sx, sy, ch, op in stars:
             clr = rng.choice(theme["star_colors"])
             out.append(
                 f'    <text x="{sx}" y="{sy}" font-size="12" fill="{clr}" opacity="{op:.2f}">{escape(ch)}</text>'
             )
-
-    # Softly flickering lantern flame inside stone toro (col 36+4=40, row 63+3=66)
-    lx = 2.0 + 39 * CELL_W
-    ly = 13.0 + 66 * CELL_H
-    out.append(
-        f'    <g class="flame-flicker">'
-        f'<circle cx="{lx+20:.1f}" cy="{ly-4:.1f}" r="28" fill="url(#lantern-glow)"/>'
-        f'<text x="{lx+8:.1f}" y="{ly:.1f}" font-size="13" font-weight="700" '
-        f'fill="{theme["lantern_flame"][2]}" xml:space="preserve">.*</text></g>'
-    )
 
     # Resting petals floating quietly on the pond surface
     pond_petals = [
@@ -1155,7 +1169,7 @@ def render_ambient_details(theme: dict, mode: str) -> list[str]:
 # ---------------------------------------------------------------------------
 def generate_svg(mode: str) -> str:
     theme = THEMES[mode]
-    base_grid = build_base_scene(theme, mode)
+    base_grid, sway_a, sway_b = build_base_scene(theme, mode)
     rip_css, rip_svg = render_ripples(theme)
 
     koi_configs = [
@@ -1247,6 +1261,14 @@ def generate_svg(mode: str) -> str:
       font-family: {FONT_STACK};
       user-select: none;
     }}
+    @keyframes sway-a {{
+      0%, 100% {{ transform: translate(0px, 0px); }}
+      50%      {{ transform: translate(4px, 1.5px); }}
+    }}
+    @keyframes sway-b {{
+      0%, 100% {{ transform: translate(0px, 0px); }}
+      50%      {{ transform: translate(-3.5px, 2px); }}
+    }}
     @keyframes flame-flicker {{
       0%, 100% {{ opacity: 0.78; }}
       40%      {{ opacity: 1.0; }}
@@ -1256,6 +1278,8 @@ def generate_svg(mode: str) -> str:
       0%, 49%  {{ opacity: 1; }}
       50%, 100%{{ opacity: 0; }}
     }}
+    .sway-a {{ animation: sway-a 7.5s ease-in-out infinite; }}
+    .sway-b {{ animation: sway-b 9.0s ease-in-out -3.2s infinite; }}
     .flame-flicker {{ animation: flame-flicker 3.2s ease-in-out infinite; }}
     .cursor-blink {{ animation: cursor-blink 1.1s steps(1, end) infinite; }}
 """
@@ -1273,7 +1297,7 @@ def generate_svg(mode: str) -> str:
         '    <linearGradient id="sky-pond-bg" x1="0" y1="0" x2="0" y2="1">',
         bg_stops,
         "    </linearGradient>",
-        '    <radialGradient id="canopy-glow" cx="30%" cy="10%" r="48%">',
+        '    <radialGradient id="canopy-glow" cx="34%" cy="24%" r="48%">',
         f'      <stop offset="0%" stop-color="{theme["canopy_glow"]}" stop-opacity="{theme["canopy_glow_opacity"]}"/>',
         f'      <stop offset="100%" stop-color="{theme["canopy_glow"]}" stop-opacity="0"/>',
         "    </radialGradient>",
@@ -1281,7 +1305,7 @@ def generate_svg(mode: str) -> str:
         f'      <stop offset="0%" stop-color="{theme["moon_glow"]}" stop-opacity="0.22"/>',
         f'      <stop offset="100%" stop-color="{theme["moon_glow"]}" stop-opacity="0"/>',
         "    </radialGradient>",
-        '    <radialGradient id="pond-glow" cx="52%" cy="85%" r="45%">',
+        '    <radialGradient id="pond-glow" cx="50%" cy="52%" r="48%">',
         f'      <stop offset="0%" stop-color="{theme["pond_glow"]}" stop-opacity="{theme["pond_glow_opacity"]}"/>',
         f'      <stop offset="100%" stop-color="{theme["pond_glow"]}" stop-opacity="0"/>',
         "    </radialGradient>",
@@ -1301,13 +1325,25 @@ def generate_svg(mode: str) -> str:
         # Rounded backdrop & atmospheric glows (no root clipPath needed!)
         f'  <rect x="0" y="0" width="{WIDTH}" height="{HEIGHT}" rx="16" fill="url(#sky-pond-bg)"/>',
         f'  <rect x="0" y="0" width="{WIDTH}" height="520" rx="16" fill="url(#canopy-glow)"/>',
-        '  <circle cx="805" cy="78" r="115" fill="url(#moon-glow)"/>',
         f'  <rect x="0" y="1080" width="{WIDTH}" height="540" rx="16" fill="url(#pond-glow)"/>',
+        "",
+        # Self-centered Moon/Sun with mathematically locked halo
+        *render_celestial_body(theme, mode),
         "",
         # Complete static ASCII scene: Tree, Canopy, Shoreline, & Pond Water
         '  <g id="sakura-scene-base">',
         *base_grid.render_svg_rows(),
         "  </g>",
+        # Compact localized canopy foliage breeze (strictly rows 0..15, pure translate!)
+        '  <g id="canopy-sway-a" class="sway-a">',
+        *sway_a.render_svg_rows(),
+        "  </g>",
+        '  <g id="canopy-sway-b" class="sway-b">',
+        *sway_b.render_svg_rows(),
+        "  </g>",
+        "",
+        # Self-centered Japanese Stone Lantern (toro) with mathematically locked flame & glow
+        *render_stone_lantern(theme),
         "",
         # Background falling petal sheets (3 <g> layers behind cards)
         *render_petal_sheets(theme, is_fg=False),

@@ -772,7 +772,7 @@ def render_hero_section(theme: dict) -> list[str]:
     out.append(f'    <circle cx="{cx+48}" cy="{cy+15}" r="4.2" fill="#4ade80"/>')
     out.append(
         f'    <text x="{cx+66}" y="{cy+19}" font-size="11.5" fill="{theme["text_muted"]}" '
-        f'xml:space="preserve">diego@langreo:~/profile  —  XI</text>'
+        f'xml:space="preserve">diego@langreo:~/profile</text>'
     )
 
     # Bio lines
@@ -785,9 +785,7 @@ def render_hero_section(theme: dict) -> list[str]:
         f'    <text x="{cx+20}" y="{cy+82}" font-size="12.5" fill="{theme["text_secondary"]}" '
         f'xml:space="preserve">'
         f'<tspan fill="{theme["accent_cyan"]}">$</tspan> University of Oviedo  '
-        f'<tspan fill="{theme["text_muted"]}">|</tspan>  Asturias, Spain  '
-        f'<tspan fill="{theme["text_muted"]}">|</tspan>  '
-        f'<tspan fill="{theme["accent_gold"]}">XI</tspan></text>'
+        f'<tspan fill="{theme["text_muted"]}">|</tspan>  Asturias, Spain</text>'
     )
     out.append(
         f'    <text x="{cx+20}" y="{cy+108}" font-size="12.0" fill="{theme["text_muted"]}" '

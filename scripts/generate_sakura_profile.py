@@ -666,6 +666,87 @@ def build_base_scene(theme: dict, mode: str) -> AsciiGrid:
 # ---------------------------------------------------------------------------
 # Hero Section (DIEGO GARCIA ASCII Banner + Bio Glass Card)
 # ---------------------------------------------------------------------------
+def render_vector_banner(
+    lines: list[str],
+    x0: float,
+    y0: float,
+    cw: float,
+    ch: float,
+    row_colors: list[str],
+) -> list[str]:
+    """
+    Render Unicode block/box-drawing banner ('█ ╔ ╗ ╚ ╝ ═ ║') as pure SVG <path>
+    vectors so it looks 100% identical on Android, iOS, Windows, macOS, and Linux
+    with zero font-fallback alignment bugs.
+    """
+    out: list[str] = ['    <g id="diego-banner-vector">']
+
+    for r, line in enumerate(lines):
+        y = y0 + r * ch
+        clr = row_colors[r % len(row_colors)]
+        fill_cmds: list[str] = []
+        stroke_cmds: list[str] = []
+
+        c = 0
+        n = len(line)
+        while c < n:
+            ch_val = line[c]
+            if ch_val == "█":
+                # Merge consecutive solid blocks into a single crisp rectangle
+                start = c
+                while c < n and line[c] == "█":
+                    c += 1
+                rx = x0 + start * cw
+                rw = (c - start) * cw
+                fill_cmds.append(f"M{rx:.2f},{y:.2f}h{rw:.2f}v{ch + 0.35:.2f}h{-rw:.2f}z")
+                continue
+
+            x = x0 + c * cw
+            x3 = x + cw
+            xm1 = x + 0.30 * cw
+            xm2 = x + 0.70 * cw
+            y3 = y + ch
+            ym1 = y + 0.37 * ch
+            ym2 = y + 0.63 * ch
+
+            if ch_val == "═":
+                stroke_cmds.append(f"M{x:.2f},{ym1:.2f}H{x3:.2f}M{x:.2f},{ym2:.2f}H{x3:.2f}")
+            elif ch_val == "║":
+                stroke_cmds.append(f"M{xm1:.2f},{y:.2f}V{y3:.2f}M{xm2:.2f},{y:.2f}V{y3:.2f}")
+            elif ch_val == "╔":
+                stroke_cmds.append(
+                    f"M{x3:.2f},{ym1:.2f}H{xm1:.2f}V{y3:.2f}"
+                    f"M{x3:.2f},{ym2:.2f}H{xm2:.2f}V{y3:.2f}"
+                )
+            elif ch_val == "╗":
+                stroke_cmds.append(
+                    f"M{x:.2f},{ym1:.2f}H{xm2:.2f}V{y3:.2f}"
+                    f"M{x:.2f},{ym2:.2f}H{xm1:.2f}V{y3:.2f}"
+                )
+            elif ch_val == "╚":
+                stroke_cmds.append(
+                    f"M{xm1:.2f},{y:.2f}V{ym2:.2f}H{x3:.2f}"
+                    f"M{xm2:.2f},{y:.2f}V{ym1:.2f}H{x3:.2f}"
+                )
+            elif ch_val == "╝":
+                stroke_cmds.append(
+                    f"M{xm2:.2f},{y:.2f}V{ym2:.2f}H{x:.2f}"
+                    f"M{xm1:.2f},{y:.2f}V{ym1:.2f}H{x:.2f}"
+                )
+            c += 1
+
+        if fill_cmds:
+            out.append(f'      <path d="{"".join(fill_cmds)}" fill="{clr}"/>')
+        if stroke_cmds:
+            out.append(
+                f'      <path d="{"".join(stroke_cmds)}" fill="none" stroke="{clr}" '
+                f'stroke-width="1.05" stroke-linecap="square" stroke-linejoin="miter" opacity="0.88"/>'
+            )
+
+    out.append("    </g>")
+    return out
+
+
 def render_hero_section(theme: dict) -> list[str]:
     out: list[str] = ['  <g id="hero-identity">']
 
@@ -679,14 +760,17 @@ def render_hero_section(theme: dict) -> list[str]:
         f'fill="{theme["accent_pink"]}"/>'
     )
 
-    banner_colors = theme["banner_colors"]
-    for i, line in enumerate(DIEGO_BANNER):
-        y = 197 + i * 12.2
-        clr = banner_colors[i % len(banner_colors)]
-        out.append(
-            f'    <text x="319" y="{y:.1f}" font-size="10.0" fill="{clr}" '
-            f'xml:space="preserve">{escape(line)}</text>'
+    # Pure vector SVG <path> banner (zero font-metric drift across Android/iOS/Desktop!)
+    out.extend(
+        render_vector_banner(
+            DIEGO_BANNER,
+            x0=316.0,
+            y0=188.0,
+            cw=6.12,
+            ch=11.6,
+            row_colors=theme["banner_colors"],
         )
+    )
 
     cx, cy, cw, ch = 292, 284, 564, 134
     out.append(
@@ -726,7 +810,7 @@ def render_hero_section(theme: dict) -> list[str]:
         f'    <text x="{cx+20}" y="{cy+108}" font-size="12.0" fill="{theme["text_muted"]}" '
         f'xml:space="preserve">'
         f'<tspan fill="{theme["accent_pink"]}">~</tspan> System &amp; network architecture, clean APIs &amp; refined interfaces '
-        f'<tspan class="cursor-blink" fill="{theme["accent_pink"]}">█</tspan></text>'
+        f'<tspan class="cursor-blink" font-weight="700" fill="{theme["accent_pink"]}">_</tspan></text>'
     )
 
     out.append("  </g>")
